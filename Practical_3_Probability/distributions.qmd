@@ -1,0 +1,77 @@
+---
+title: "distributions"
+---
+
+```{r}
+library(tidyverse)
+library(gt)
+library(janitor)
+set.seed(42)
+```
+```{r}
+df_fish <- read.csv("data/fish.csv")
+df_fish <- clean_names(df_fish)
+geo <- df_fish |> filter(genus == "Geotria")
+
+ggplot(geo, aes(total_length_cm)) +
+      geom_histogram() +
+      ggtitle("total_length_cm") +
+      xlab("total_length_cm")
+```
+```{r}
+# Calculate the observed mean and standard deviation
+mean_obs <- mean(pull(geo, total_length_cm))
+sd_obs <- sd(pull(geo, total_length_cm))
+
+# Draw the plot
+ggplot(geo, aes(
+  x = total_length_cm
+)) +
+  geom_histogram(aes(y = after_stat(density)),
+    bins = 50
+  ) +
+  stat_function(
+    fun = dnorm,
+    args = list(mean = mean_obs, sd = sd_obs)
+  ) +
+  ggtitle("Distribution of total length in Geotria fish  -\nObserved and Theoretical") +
+  xlab("Total length (cm)") +
+  ylab("Density") +
+  theme_minimal()
+```
+```{r}
+library(moments)
+
+nrow_obs <- nrow(geo)
+mean_obs <- mean(pull(geo, total_length_cm))
+sd_obs <- sd(pull(geo, total_length_cm))
+
+skews <- c()
+
+for (i in seq_len(10000)) {
+  points <- rnorm(nrow_obs, mean = mean_obs, sd = sd_obs)
+  skew <- skewness(points)
+  skews <- c(skews, skew)
+}
+
+skew_df <- tibble(Skewness = skews)
+
+# Retrieve the observed skewness
+body_length <- geo |> pull(total_length_cm)
+skew_obs <- skewness(body_length)
+
+# Calculate the absolute value of the observed skewness
+abs_skew_obs <- abs(skew_obs)
+
+# Calculate the absolute value of the simulated skewness
+abs_skew_sim <- abs(skews)
+
+# Count how many times this is more than our observed skewness
+more_than_obs <- sum(abs_skew_sim > abs_skew_obs)
+
+# Count the proportion of times this is more than our observed skewness
+skew_prop_more_than_obs <- more_than_obs / 10000
+
+print(skew_prop_more_than_obs)
+```
+
